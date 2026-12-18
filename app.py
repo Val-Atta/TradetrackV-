@@ -448,6 +448,51 @@ def record_transaction():
         }), 403
 
     data = request.json or {}
+    items = data.get("items")
+    if isinstance(items, list) and len(items) > 0:
+        tx_type = (data.get("tx_type") or "SALE").strip().upper()
+        recorded_by = data.get("recorded_by") or "Salesgirl"
+        prepared = []
+        for entry in items:
+            pid = entry.get("product_id")
+            qty = int(entry.get("qty") or 1)
+            if qty <= 0:
+                return jsonify({"error": "Quantity must be greater than 0."}), 400
+            unit_mode = (entry.get("unit_mode") or "single").strip().lower()
+            prod = Product.query.filter_by(id=pid, shop_id=shop.id).first()
+            if not prod:
+                return jsonify({"error": f"Product {pid} not found in shop inventory."}), 404
+            if unit_mode == "bulk":
+                factor = max(1, int(prod.bulk_factor or 1))
+                base_qty_needed = qty * factor
+                eff_selling_price = float(prod.bulk_selling_price) if prod.bulk_selling_price is not None else float(prod.selling_price) * factor
+                eff_cost_price = float(prod.bulk_cost_price) if prod.bulk_cost_price is not None else float(prod.cost_price) * factor
+            else:
+                base_qty_needed = qty
+                eff_selling_price = float(prod.selling_price)
+                eff_cost_price = float(prod.cost_price)
+            if prod.stock_qty < base_qty_needed:
+                return jsonify({"error": f"Insufficient stock for {prod.name}! Only {prod.stock_qty} single unit(s) left."}), 400
+            total_amount = (eff_cost_price * qty) if tx_type == "FAMILY_DRAW" else (eff_selling_price * qty)
+            profit = 0.0 if tx_type == "FAMILY_DRAW" else ((eff_selling_price - eff_cost_price) * qty)
+            prepared.append((prod, base_qty_needed, qty, eff_selling_price, eff_cost_price, total_amount, profit))
+        for prod, base_qty_needed, qty, eff_selling_price, eff_cost_price, total_amount, profit in prepared:
+            prod.stock_qty -= base_qty_needed
+            db.session.add(Transaction(
+                shop_id=shop.id,
+                product_id=prod.id,
+                product_name=prod.name,
+                tx_type=tx_type,
+                qty=qty,
+                unit_price=eff_selling_price,
+                unit_cost=eff_cost_price,
+                total_amount=total_amount,
+                profit=profit,
+                recorded_by=recorded_by
+            ))
+        db.session.commit()
+        return jsonify({"message": f"Recorded {len(prepared)} basket item(s) in Cloud DB"})
+
     product_id = data.get("product_id")
     tx_type = data.get("tx_type", "SALE")
     qty = int(data.get("qty") or 1)

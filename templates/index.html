@@ -121,8 +121,125 @@ body { background: var(--bg) !important; color: var(--text) !important; }
 .plan-premium, .btn-gold, .mode-btn.salesgirl { background: var(--amber) !important; color: #fffdf9 !important; }
 .stat-val.amber { color: var(--amber) !important; }
 </style>
+<style id="tt-gold-red-theme">
+  :root {
+    --tt-bg: #120808;
+    --tt-surface: #1e0d0d;
+    --tt-surface-2: #2a1212;
+    --tt-red: #c62828;
+    --tt-red-bright: #e53935;
+    --tt-gold: #d4af37;
+    --tt-gold-bright: #ffd54f;
+    --tt-text: #fff8e7;
+    --tt-muted: #d7b89c;
+    --tt-border: rgba(212, 175, 55, 0.35);
+    --tt-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: radial-gradient(circle at top right, #3a0d0d 0%, var(--tt-bg) 52%, #0b0404 100%) !important;
+    color: var(--tt-text) !important;
+    font-family: "Inter", system-ui, -apple-system, sans-serif !important;
+    margin: 0;
+  }
+  header, .header, .topbar, nav {
+    background: linear-gradient(135deg, #2b0909 0%, #5c1111 65%, #3d0c0c 100%) !important;
+    border-bottom: 2px solid var(--tt-gold) !important;
+    color: var(--tt-gold-bright) !important;
+    box-shadow: var(--tt-shadow) !important;
+  }
+  .card, .panel, .modal-content, .product-card, .stat-card, [class*="card"] {
+    background: linear-gradient(160deg, var(--tt-surface-2) 0%, var(--tt-surface) 100%) !important;
+    border: 1px solid var(--tt-border) !important;
+    border-radius: 14px !important;
+    color: var(--tt-text) !important;
+    box-shadow: var(--tt-shadow) !important;
+  }
+  button, .btn {
+    background: linear-gradient(135deg, var(--tt-red) 0%, #8e1414 100%) !important;
+    color: var(--tt-gold-bright) !important;
+    border: 1px solid var(--tt-gold) !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.3px;
+    padding: 8px 14px !important;
+    cursor: pointer !important;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease !important;
+  }
+  button:hover, .btn:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.45) !important;
+    transform: translateY(-1px);
+  }
+  button.gold, .btn-gold {
+    background: linear-gradient(135deg, var(--tt-gold-bright) 0%, var(--tt-gold) 100%) !important;
+    color: #1c0808 !important;
+    border-color: #fff2b2 !important;
+  }
+  input, select, textarea {
+    background: #160909 !important;
+    color: var(--tt-text) !important;
+    border: 1px solid var(--tt-border) !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    outline: none !important;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--tt-gold-bright) !important;
+    box-shadow: 0 0 0 2px rgba(255, 213, 79, 0.25) !important;
+  }
+  #ttRushBar {
+    background: linear-gradient(135deg, #2b0b0b 0%, #1a0707 100%);
+    border: 1px solid var(--tt-gold);
+    border-radius: 16px;
+    padding: 14px;
+    margin: 12px;
+    box-shadow: 0 8px 24px rgba(198, 40, 40, 0.28);
+  }
+  #ttRushBar h3 {
+    margin: 0 0 8px 0;
+    color: var(--tt-gold-bright);
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .tt-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #2f1010;
+    border: 1px solid var(--tt-gold);
+    color: var(--tt-gold-bright);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 4px 4px 0 0;
+  }
+  #ttBasketPanel {
+    margin-top: 8px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px dashed var(--tt-border);
+    border-radius: 12px;
+  }
+  a, strong, h1, h2, h3 {
+    color: var(--tt-gold-bright);
+  }
+  small, .muted {
+    color: var(--tt-muted) !important;
+  }
+</style>
+
 </head>
 <body>
+
+<div id="ttRushBar">
+  <h3>⚡ Active Basket & Rush Checkout</h3>
+  <div id="ttParkedBar"></div>
+  <div id="ttBasketPanel"><div style="font-size:13px;opacity:0.75;">Basket is empty</div></div>
+</div>
+
 
 <div id="toast" class="toast hidden"></div>
 
@@ -657,6 +774,7 @@ body { background: var(--bg) !important; color: var(--text) !important; }
         product_id: selectedProduct.id,
         tx_type: txType,
         qty,
+        unit_mode: document.getElementById("txUnitMode")?.value || "single",
         recorded_by: isOwnerMode ? "Owner" : "Salesgirl"
       })
     });
@@ -667,7 +785,131 @@ body { background: var(--bg) !important; color: var(--text) !important; }
     loadState();
   }
 
-  function openProductModal(prod = null) {
+  let ttBasket = [];
+
+function addItemToBasket(product, qty = 1, unitMode = "single") {
+  if (!product) return;
+  const mode = unitMode === "bulk" ? "bulk" : "single";
+  const cleanQty = Math.max(1, parseInt(qty, 10) || 1);
+  const factor = mode === "bulk" ? Math.max(1, Number(product.bulk_factor || 1)) : 1;
+  const needed = cleanQty * factor;
+  if (Number(product.stock_qty || 0) < needed) {
+    return showToast(`Only ${product.stock_qty} single unit(s) left for ${product.name}`);
+  }
+  const unitPrice = mode === "bulk"
+    ? Number(product.bulk_selling_price ?? (Number(product.selling_price || 0) * factor))
+    : Number(product.selling_price || 0);
+  const unitCost = mode === "bulk"
+    ? Number(product.bulk_cost_price ?? (Number(product.cost_price || 0) * factor))
+    : Number(product.cost_price || 0);
+  const existing = ttBasket.find(
+    (row) => String(row.product_id) === String(product.id) && row.unit_mode === mode
+  );
+  if (existing) {
+    existing.qty += cleanQty;
+    existing.deduct_qty += needed;
+  } else {
+    ttBasket.push({
+      product_id: product.id,
+      product_name: product.name,
+      unit_mode: mode,
+      qty: cleanQty,
+      bulk_factor: factor,
+      deduct_qty: needed,
+      unit_price: unitPrice,
+      unit_cost: unitCost
+    });
+  }
+  renderBasketUI();
+  showToast(`Added ${cleanQty}x ${product.name} (${mode})`);
+}
+
+function removeFromBasket(index) {
+  ttBasket.splice(index, 1);
+  renderBasketUI();
+}
+
+function clearBasket() {
+  ttBasket = [];
+  renderBasketUI();
+}
+
+function renderBasketUI() {
+  const box = document.getElementById("ttBasketPanel");
+  if (!box) return;
+  if (!ttBasket.length) {
+    box.innerHTML = `<div style="font-size:13px;opacity:0.75;">Basket is empty</div>`;
+    return;
+  }
+  const subtotal = ttBasket.reduce((sum, r) => sum + (r.unit_price * r.qty), 0);
+  const rows = ttBasket.map((r, i) =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,0.08);">` +
+    `<span><strong>${r.qty}x</strong> ${r.product_name} (${r.unit_mode}) — ₦${(r.unit_price * r.qty).toLocaleString()}</span>` +
+    `<button type="button" onclick="removeFromBasket(${i})">✕</button></div>`
+  ).join("");
+  box.innerHTML = `${rows}<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">` +
+    `<strong>Total: ₦${subtotal.toLocaleString()}</strong>` +
+    `<div><button type="button" onclick="clearBasket()">Clear</button> ` +
+    `<button type="button" onclick="submitBasketTransaction('SALE')">Confirm Basket</button></div></div>`;
+}
+
+async function submitBasketTransaction(txType = "SALE") {
+  if (!ttBasket.length) return showToast("Basket is empty");
+  const recordedBy = isOwnerMode ? "Owner" : "Salesgirl";
+  if (!appState.db_storage_enabled) {
+    for (const row of ttBasket) {
+      const prod = (appState.products || []).find((p) => String(p.id) === String(row.product_id));
+      if (!prod || Number(prod.stock_qty || 0) < row.deduct_qty) {
+        return showToast(`Insufficient stock for ${row.product_name}`);
+      }
+    }
+    for (const row of ttBasket) {
+      const prod = (appState.products || []).find((p) => String(p.id) === String(row.product_id));
+      prod.stock_qty -= row.deduct_qty;
+      const totalAmount = txType === "FAMILY_DRAW" ? (row.unit_cost * row.qty) : (row.unit_price * row.qty);
+      const profit = txType === "FAMILY_DRAW" ? 0 : ((row.unit_price - row.unit_cost) * row.qty);
+      appState.transactions.unshift({
+        id: Date.now() + Math.random(),
+        product_name: row.product_name,
+        tx_type: txType,
+        qty: row.qty,
+        total_amount: totalAmount,
+        profit,
+        unit_mode: row.unit_mode,
+        recorded_by: recordedBy,
+        created_at: new Date().toISOString().replace("T", " ").slice(0, 16)
+      });
+    }
+    saveLocalFreemiumData(appState.shop.id, {
+      products: appState.products,
+      transactions: appState.transactions
+    });
+    clearBasket();
+    showToast("Basket saved on device (Freemium)");
+    renderALL();
+    return;
+  }
+  const res = await fetch("/api/transactions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      tx_type: txType,
+      recorded_by: recordedBy,
+      items: ttBasket.map((r) => ({
+        product_id: r.product_id,
+        qty: r.qty,
+        unit_mode: r.unit_mode
+      }))
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Basket failed");
+  clearBasket();
+  showToast(data.message || "Basket recorded");
+  loadState();
+}
+
+function openProductModal(prod = null) {
     document.getElementById("editProdId").value = prod ? prod.id : "";
     document.getElementById("prodBarcode").value = prod ? prod.barcode : "";
     document.getElementById("prodName").value = prod ? prod.name : "";

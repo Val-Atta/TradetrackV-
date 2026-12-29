@@ -103,7 +103,16 @@
       background: #3b2f28; color: #fff; padding: 10px 16px; border-radius: 20px;
       font-size: 13px; font-weight: 600; z-index: 200; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
-  </style>
+  
+@keyframes ttMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+#ttReviewMarquee { margin-top:14px; overflow:hidden; border-top:1px solid rgba(245,200,76,0.3); padding-top:10px; }
+#ttReviewMarquee .tt-track { display:flex; gap:20px; white-space:nowrap; animation:ttMarquee 24s linear infinite; font-size:13px; }
+#ttDevPanel { position:fixed; bottom:12px; left:12px; z-index:9999; background:#1c1411; border:1px solid #f5c84c; color:#fff5df; padding:8px 10px; border-radius:10px; font-size:12px; box-shadow:0 6px 20px rgba(0,0,0,0.45); display:flex; gap:6px; align-items:center; flex-wrap:wrap; max-width:92vw; }
+#ttDevPanel button { background:#f5c84c; color:#1c1411; border:none; border-radius:6px; padding:4px 8px; font-weight:700; cursor:pointer; font-size:11px; }
+#ttDevPanel button.tt-alt { background:#8b1e1e; color:#fff; }
+.tt-premium-only-lock { opacity:0.55; position:relative; }
+
+</style>
 <style>
 :root {
   --bg: #f5efe6;
@@ -342,18 +351,39 @@ body { background: var(--bg) !important; color: var(--text) !important; }
 
     <div id="viewLogs" class="hidden">
       <div id="freemiumUpgradeCard" class="premium-box hidden">
-        <h3 style="margin:0 0 6px;">Upgrade to Premium — ₦2,500/month</h3>
-        <p style="font-size:13px; color:var(--muted); margin:0 0 8px;">
-          Freemium records stay on this device only and are <strong>not</strong> saved to the database.
-        </p>
-        <p style="font-size:13px; margin:0 0 10px;">
-          • <strong>Payment:</strong> ₦2,500/month to Moniepoint <strong>09061693582</strong><br/>
-          • <strong>Enquiries, Free Stock Setup & DB Reference:</strong> WhatsApp <strong>09061693582</strong> only
-        </p>
-        <a class="btn btn-gold" href="https://wa.me/2349061693582?text=Hello%20TradetrackV%2C%20I%20want%20Premium%20(Cloud%20DB%2C%20Free%20Stock%20Setup%20%26%20Reference)" target="_blank">
-          Chat on WhatsApp (09061693582)
-        </a>
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+        <h3 style="margin:0;">TradetrackV Premium</h3>
+        <del style="opacity:0.7;font-size:16px;color:#fca5a5;">₦8,000</del>
+        <strong style="font-size:24px;color:var(--tt-gold-bright,#f5c84c);">₦2,500</strong>
+        <span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(245,200,76,0.18);border:1px solid rgba(245,200,76,0.5);">Slashed Launch Rate / mo</span>
       </div>
+      <p style="margin:8px 0 8px;font-size:13px;">Upgrade to unlock the full TradetrackV suite:</p>
+      <ul style="margin:0 0 10px 18px;padding:0;font-size:13px;line-height:1.5;">
+        <li><strong>Unlimited stock items</strong> (beyond the 100-item standard limit)</li>
+        <li><strong>Cloud DB &amp; multi-device sync</strong> (your records survive phone loss)</li>
+        <li><strong>Gbese credit sales ledger</strong> &amp; customer debt tracking</li>
+        <li><strong>Salesgirl / staff role controls</strong> &amp; profit privacy</li>
+        <li><strong>Family / owner draw separation</strong> &amp; Rush-Hour checkout tools</li>
+      </ul>
+      <div style="background:rgba(0,0,0,0.22);border:1px solid rgba(245,200,76,0.35);border-radius:8px;padding:10px;margin-bottom:10px;font-size:13px;line-height:1.5;">
+        <strong>Bank Payment (First Bank):</strong><br>
+        Account Number: <strong style="font-size:15px;letter-spacing:0.5px;">3222448458</strong><br>
+        Amount: <strong>₦2,500/month</strong><br>
+        <span style="opacity:0.9;">Send your transfer slip to our official WhatsApp below. <strong>Note:</strong> Access is activated only after payment is confirmed on our end.</span>
+      </div>
+      <a class="btn btn-gold" href="https://wa.me/2349061693582?text=Hello%20TradetrackV%2C%20I%20just%20paid%20%E2%82%A62%2C500%20to%20First%20Bank%203222448458.%20Here%20is%20my%20payment%20slip%20for%20Premium%20confirmation." target="_blank">Send Slip on Official WhatsApp</a>
+      <div id="ttReviewMarquee">
+        <div class="tt-track">
+          <span>★ "Rush hour checkout is twice as fast." — Mama Nkechi, Provisions</span>
+          <span>★ "Gbese balances stopped leaking in week one." — Chinedu, Mini-Mart</span>
+          <span>★ "Bulk cartons to sachets finally match." — Amina, Cosmetics</span>
+          <span>★ "Salesgirl limits gave me peace of mind." — Tunde, Drinks Depot</span>
+          <span>★ "Worth way more than ₦2,500/month." — Iboro, Uyo Supermarket</span>
+          <span>★ "Rush hour checkout is twice as fast." — Mama Nkechi, Provisions</span>
+          <span>★ "Gbese balances stopped leaking in week one." — Chinedu, Mini-Mart</span>
+        </div>
+      </div>
+    </div>
 
       <div id="premiumInfoCard" class="card hidden">
         <h2>Premium Active — Cloud DB & WhatsApp Support</h2>
@@ -1045,5 +1075,177 @@ function openProductModal(prod = null) {
 
   loadState();
 </script>
+
+<script>
+// Expanded Nigerian Retail Barcode Database (with bulk-to-retail mapping)
+window.TT_BARCODE_DB = [
+  { barcode: "615110001", name: "Indomie Chicken 70g", bulk_unit: "Carton", retail_unit: "Pack", units_per_bulk: 40, cost_price: 9200, selling_price: 250 },
+  { barcode: "615110002", name: "Golden Penny Semovita 2kg", bulk_unit: "Bag", retail_unit: "Pack", units_per_bulk: 5, cost_price: 12000, selling_price: 2800 },
+  { barcode: "615110004", name: "Devon Kings Cooking Oil 1L", bulk_unit: "Carton", retail_unit: "Bottle", units_per_bulk: 12, cost_price: 26000, selling_price: 2500 },
+  { barcode: "615110010", name: "Peak Evaporated Milk 160g", bulk_unit: "Carton", retail_unit: "Tin", units_per_bulk: 48, cost_price: 24000, selling_price: 600 },
+  { barcode: "615110012", name: "Milo Active-Go Sachet 20g", bulk_unit: "Roll", retail_unit: "Sachet", units_per_bulk: 10, cost_price: 1800, selling_price: 220 },
+  { barcode: "615110015", name: "Dangote Sugar 500g", bulk_unit: "Pack", retail_unit: "Sachet", units_per_bulk: 20, cost_price: 14500, selling_price: 850 },
+  { barcode: "615110018", name: "Power Oil 75ml Sachet", bulk_unit: "Carton", retail_unit: "Sachet", units_per_bulk: 100, cost_price: 18500, selling_price: 220 },
+  { barcode: "615110021", name: "Gino Tomato Paste 70g", bulk_unit: "Carton", retail_unit: "Sachet", units_per_bulk: 50, cost_price: 8800, selling_price: 220 },
+  { barcode: "615110025", name: "Knorr Chicken Cube", bulk_unit: "Pack", retail_unit: "Wrap", units_per_bulk: 50, cost_price: 2100, selling_price: 60 },
+  { barcode: "615110030", name: "Sunlight Detergent 35g", bulk_unit: "Carton", retail_unit: "Sachet", units_per_bulk: 72, cost_price: 7200, selling_price: 150 },
+  { barcode: "5449000000996", name: "Coca-Cola 50cl PET", bulk_unit: "Pack", retail_unit: "Bottle", units_per_bulk: 12, cost_price: 3800, selling_price: 400 },
+  { barcode: "615110040", name: "Eva Bottled Water 75cl", bulk_unit: "Pack", retail_unit: "Bottle", units_per_bulk: 12, cost_price: 2400, selling_price: 250 }
+];
+
+window.TT_FREE_STOCK_LIMIT = 100;
+
+// Subscription Manager (₦2,500 = 1 month) + Instant Auto-Logout on Expiry
+window.TT_MONTHLY_RATE = 2500;
+
+window.ttGetSubMap = function() {
+  try { return JSON.parse(localStorage.getItem("tt_subscriptions") || "{}"); }
+  catch (e) { return {}; }
+};
+
+window.ttForceExpireLogout = function(reason) {
+  localStorage.removeItem("tt_dev_override_plan");
+  if (window.appState) {
+    appState.db_storage_enabled = false;
+    if (appState.shop) appState.shop.premium_approved = false;
+  }
+  document.getElementById("premiumInfoCard")?.classList.add("hidden");
+  document.getElementById("freemiumUpgradeCard")?.classList.remove("hidden");
+  alert(reason || "Your TradetrackV Premium subscription has expired. Please renew at ₦2,500/month (First Bank 3222448458) to continue.");
+  // Clear session cookies/storage keys if present and send back to login/upgrade state
+  try {
+    sessionStorage.clear();
+  } catch (e) {}
+  if (typeof window.logout === "function") {
+    window.logout();
+  } else {
+    fetch("/api/logout", { method: "POST" }).finally(() => window.location.reload());
+  }
+};
+
+window.ttCheckSubscriptionExpiry = function() {
+  const shopId = String((window.appState && appState.shop && (appState.shop.id || appState.shop.phone)) || "").trim();
+  if (!shopId) return;
+  const sub = window.ttGetSubMap()[shopId];
+  if (sub && sub.expires_at && Date.now() >= new Date(sub.expires_at).getTime()) {
+    const map = window.ttGetSubMap();
+    delete map[shopId];
+    localStorage.setItem("tt_subscriptions", JSON.stringify(map));
+    const list = JSON.parse(localStorage.getItem("tt_approved_shops") || "[]").filter(x => String(x) !== shopId);
+    localStorage.setItem("tt_approved_shops", JSON.stringify(list));
+    window.ttForceExpireLogout("Your " + (sub.months || 1) + "-month TradetrackV Premium subscription has expired. You have been logged out.");
+    return;
+  }
+  // Check server truth if available
+  fetch("/api/dev/check-subscription?shop_identifier=" + encodeURIComponent(shopId))
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && data.ok && data.reason === "expired") {
+        window.ttForceExpireLogout("Your TradetrackV Premium subscription has expired. You have been logged out.");
+      }
+    }).catch(() => null);
+};
+
+// Re-check on load and every 60 seconds
+window.addEventListener("DOMContentLoaded", function() {
+  setTimeout(window.ttCheckSubscriptionExpiry, 1500);
+  setInterval(window.ttCheckSubscriptionExpiry, 60000);
+});
+
+
+// Lookup helper for instant barcode autofill + bulk/retail conversion
+window.ttLookupBarcode = function(code) {
+  const clean = String(code || "").trim();
+  return window.TT_BARCODE_DB.find(item => item.barcode === clean) || null;
+};
+
+// Free-plan 100-item check
+
+window.ttIsShopApproved = function() {
+  try {
+    const shopId = String((window.appState && appState.shop && appState.shop.id) || "").trim();
+    const phone = String((window.appState && appState.shop && appState.shop.phone) || "").trim();
+    const list = JSON.parse(localStorage.getItem("tt_approved_shops") || "[]").map(String);
+    if (window.appState && appState.shop && appState.shop.premium_approved) return true;
+    return Boolean((shopId && list.includes(shopId)) || (phone && list.includes(phone)));
+  } catch (e) {
+    return false;
+  }
+};
+
+window.ttCheckFreeLimit = function(currentCount, isPremium) {
+  if (!isPremium && currentCount >= window.TT_FREE_STOCK_LIMIT) {
+    alert("Standard limit reached (100 items). Upgrade to TradetrackV Premium (₦2,500/mo — First Bank 3222448458) for unlimited stock.");
+    return false;
+  }
+  return true;
+};
+
+// Developer Express Switcher & Manual Approval Gate (PIN: 2026)
+(function() {
+  const DEV_PIN = "2026";
+  window.addEventListener("DOMContentLoaded", function() {
+    const bar = document.createElement("div");
+    bar.id = "ttDevPanel";
+    bar.innerHTML = '<span><strong>DEV</strong></span>' +
+      '<button type="button" id="ttDevUnlock">Unlock View</button>' +
+      '<span id="ttDevControls" style="display:none;gap:5px;align-items:center;flex-wrap:wrap;">' +
+      '<button type="button" id="ttDevFree" class="tt-alt">View Standard</button>' +
+      '<button type="button" id="ttDevPrem">View Premium</button>' +
+      '<button type="button" id="ttDevApprove">Approve Shop</button>' +
+      '</span>';
+    document.body.appendChild(bar);
+
+    document.getElementById("ttDevUnlock").onclick = function() {
+      const entered = prompt("Enter Developer PIN:");
+      if (entered === DEV_PIN) {
+        this.style.display = "none";
+        document.getElementById("ttDevControls").style.display = "inline-flex";
+      } else if (entered !== null) {
+        alert("Wrong PIN.");
+      }
+    };
+
+    document.getElementById("ttDevFree").onclick = function() {
+      document.getElementById("freemiumUpgradeCard")?.classList.remove("hidden");
+      document.getElementById("premiumInfoCard")?.classList.add("hidden");
+      localStorage.setItem("tt_dev_override_plan", "standard");
+    };
+
+    document.getElementById("ttDevPrem").onclick = function() {
+      document.getElementById("freemiumUpgradeCard")?.classList.add("hidden");
+      document.getElementById("premiumInfoCard")?.classList.remove("hidden");
+      localStorage.setItem("tt_dev_override_plan", "premium");
+    };
+
+    document.getElementById("ttDevApprove").onclick = function() {
+      const shopId = prompt("Enter Shop ID or phone to approve Premium (after verifying First Bank 3222448458 slip):");
+      if (!shopId) return;
+      const monthsRaw = prompt("How many months is this customer paying for? (₦2,500 = 1 month):", "1");
+      const months = Math.max(1, parseInt(monthsRaw || "1", 10) || 1);
+      const total = months * 2500;
+      const expiresAt = new Date(Date.now() + months * 30 * 24 * 60 * 60 * 1000).toISOString();
+      const idClean = shopId.trim();
+
+      const list = JSON.parse(localStorage.getItem("tt_approved_shops") || "[]");
+      if (!list.includes(idClean)) list.push(idClean);
+      localStorage.setItem("tt_approved_shops", JSON.stringify(list));
+
+      const map = window.ttGetSubMap ? window.ttGetSubMap() : {};
+      map[idClean] = { months: months, amount_paid: total, expires_at: expiresAt };
+      localStorage.setItem("tt_subscriptions", JSON.stringify(map));
+
+      fetch("/api/dev/approve-shop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: DEV_PIN, shop_identifier: idClean, months: months })
+      }).then(r => r.json()).catch(() => null);
+
+      alert("Approved " + idClean + " for " + months + " month(s) (₦" + total.toLocaleString() + "). Expires: " + expiresAt.slice(0, 10));
+    };
+  });
+})();
+</script>
+
 </body>
 </html>

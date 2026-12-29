@@ -621,5 +621,106 @@ def shop_unit_barcode_lookup(shop_id):
     }), 200
 
 
+
+@app.post("/api/dev/approve-shop")
+def api_dev_approve_shop():
+    data = request.get_json(silent=True) or {}
+    expected_pin = os.environ.get("TT_DEV_PIN", "2026")
+    if str(data.get("pin", "")).strip() != expected_pin:
+        return jsonify({"ok": False, "error": "Unauthorized"}), 403
+    identifier = str(data.get("shop_identifier", "")).strip()
+    try:
+        months = max(1, int(data.get("months", 1)))
+    except Exception:
+        months = 1
+    amount_paid = months * 2500
+    if not identifier:
+        return jsonify({"ok": False, "error": "Missing shop identifier"}), 400
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    expires_at = (now + timedelta(days=30 * months)).isoformat()
+    try:
+        conn = get_db_connection() if "get_db_connection" in globals() else None
+        if conn is not None:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS approved_shops (
+                            identifier TEXT PRIMARY KEY,
+                            approved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                            months INTEGER DEFAULT 1,
+                            amount_paid INTEGER DEFAULT 2500,
+                            expires_at TIMESTAMP
+                        )
+                    """)
+                    # Ensure columns exist if table was created earlier
+                    cur.execute("ALTER TABLE approved_shops ADD COLUMN IF NOT EXISTS months INTEGER DEFAULT 1")
+                    cur.execute("ALTER TABLE approved_shops ADD COLUMN IF NOT EXISTS amount_paid INTEGER DEFAULT 2500")
+                    cur.execute("ALTER TABLE approved_shops ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP")
+                    cur.execute("""
+                        INSERT INTO approved_shops (identifier, approved_at, months, amount_paid, expires_at)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (identifier) DO UPDATE SET
+                            approved_at = EXCLUDED.approved_at,
+                            months = EXCLUDED.months,
+                            amount_paid = EXCLUDED.amount_paid,
+                            expires_at = EXCLUDED.expires_at
+                    """, (identifier, now, months, amount_paid, now + timedelta(days=30 * months)))
+            conn.close()
+    except Exception as exc:
+        return jsonify({
+            "ok": True,
+            "persisted": "local_fallback",
+            "identifier": identifier,
+            "months": months,
+            "amount_paid": amount_paid,
+            "expires_at": expires_at,
+            "note": str(exc)
+        })
+    return jsonify({
+        "ok": True,
+        "persisted": "db",
+        "identifier": identifier,
+        "months": months,
+        "amount_paid": amount_paid,
+        "expires_at": expires_at
+    })
+
+@app.get("/api/dev/check-subscription")
+def api_dev_check_subscription():
+    identifier = str(request.args.get("shop_identifier", "")).strip()
+    if not identifier:
+        return jsonify({"ok": False, "active": False, "error": "Missing shop_identifier"}), 400
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    try:
+        conn = get_db_connection() if "get_db_connection" in globals() else None
+        if conn is not None:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT months, amount_paid, expires_at FROM approved_shops WHERE identifier = %s",
+                        (identifier,)
+                    )
+                    row = cur.fetchone()
+            conn.close()
+            if not row:
+                return jsonify({"ok": True, "active": False, "reason": "not_found"})
+            months, amount_paid, expires_at = row
+            if expires_at is not None and expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            active = bool(expires_at and now < expires_at)
+            return jsonify({
+                "ok": True,
+                "active": active,
+                "months": months,
+                "amount_paid": amount_paid,
+                "expires_at": expires_at.isoformat() if expires_at else None,
+                "reason": "active" if active else "expired"
+            })
+    except Exception as exc:
+        return jsonify({"ok": False, "active": False, "error": str(exc)}), 500
+    return jsonify({"ok": True, "active": False, "reason": "no_db"})
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))

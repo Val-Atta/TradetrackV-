@@ -1277,5 +1277,29 @@ window.ttCheckFreeLimit = function(currentCount, isPremium) {
 })();
 </script>
 
+
+<script>
+(function() {
+  let _origOnScan = window.onScanSuccess;
+  Object.defineProperty(window, "onScanSuccess", {
+    configurable: true,
+    get() {
+      return function(decodedText, decodedResult) {
+        const code = (typeof decodedText === "string")
+          ? decodedText
+          : (decodedText?.codeResult?.code || decodedText?.rawValue || "");
+        if (code && typeof window.ttHandleBarcodeScan === "function") {
+          return window.ttHandleBarcodeScan(code);
+        }
+        if (typeof _origOnScan === "function") {
+          return _origOnScan(decodedText, decodedResult);
+        }
+      };
+    },
+    set(fn) { _origOnScan = fn; }
+  });
+})();
+</script>
+
 </body>
 </html>

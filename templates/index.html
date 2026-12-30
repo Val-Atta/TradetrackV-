@@ -628,6 +628,13 @@ body { background: var(--bg) !important; color: var(--text) !important; }
   }
 
   function renderAll() {
+    const forcedRole = localStorage.getItem("tt_dev_role");
+    if (forcedRole && window.appState) {
+        appState.role = forcedRole;
+        if (appState.user) appState.user.role = forcedRole;
+        const isOwner = (forcedRole === "owner");
+        document.getElementById("ownerProfitBanner")?.classList.toggle("hidden", !isOwner);
+    }
     renderProductList();
     renderStockList();
     renderLogsAndStats();

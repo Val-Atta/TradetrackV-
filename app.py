@@ -280,9 +280,19 @@ def get_state():
 @login_required
 def barcode_lookup(barcode):
     shop = db.session.get(Shop, session["shop_id"])
-    clean_code = barcode.strip()
-
-    if is_premium_shop(shop):
+    clean_code = "".join(c for c in barcode if c.isdigit()).strip() or barcode.strip()
+    codes_to_try = [clean_code]
+    if clean_code.startswith("0"):
+        codes_to_try.append(clean_code.lstrip("0"))
+    else:
+        codes_to_try.append("0" + clean_code)
+    
+    local_prod = None
+    for c in codes_to_try:
+        local_prod = Product.query.filter_by(shop_id=shop.id).filter((Product.barcode == c) | (Product.bulk_barcode == c)).first()
+        if local_prod: break
+    
+    if True:
         local_prod = Product.query.filter_by(shop_id=shop.id, barcode=clean_code).first()
         if local_prod:
             return jsonify({

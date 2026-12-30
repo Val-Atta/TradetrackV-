@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tradetrackv-v2';
+const CACHE_NAME = 'tradetrackv-v3';
 const ASSETS = ['/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -17,6 +17,6 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request).catch(() => caches.match('/')))
+    fetch(e.request).catch(() => caches.match(e.request).then((c) => c || caches.match('/')))
   );
 });

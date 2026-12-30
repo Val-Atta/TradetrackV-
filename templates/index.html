@@ -509,7 +509,8 @@ body { background: var(--bg) !important; color: var(--text) !important; }
     const t = document.getElementById("toast");
     t.textContent = msg;
     t.classList.remove("hidden");
-    setTimeout(() => t.classList.add("hidden"), 3200);
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => t.classList.add("hidden"), 3200);
   }
 
   function localKey(shopId) {
@@ -947,21 +948,17 @@ async function submitBasketTransaction(txType = "SALE") {
 }
 
 function openProductModal(prod = null) {
-    document.getElementById("editProdId").value = prod ? prod.id : "";
-    document.getElementById("prodBarcode").value = prod ? prod.barcode : "";
-    document.getElementById("prodName").value = prod ? prod.name : "";
-    document.getElementById("prodCost").value = prod ? prod.cost_price : "";
-    document.getElementById("prodSell").value = prod ? prod.selling_price : "";
-    document.getElementById("prodQty").value = prod ? prod.stock_qty : "";
-    const bulk_barcode = (document.getElementById("bulkBarcode")?.value || "").trim() || null;
-    const bulk_unit_name = (document.getElementById("bulkUnitName")?.value || "").trim() || null;
-    const bulk_factor_raw = document.getElementById("bulkFactor")?.value;
-    const bulk_factor = bulk_factor_raw ? Math.max(1, parseInt(bulk_factor_raw, 10) || 1) : 1;
-    const bulk_cost_raw = document.getElementById("bulkCost")?.value;
-    const bulk_cost_price = bulk_cost_raw !== "" && bulk_cost_raw != null ? Number(bulk_cost_raw) : null;
-    const bulk_sell_raw = document.getElementById("bulkSell")?.value;
-    const bulk_selling_price = bulk_sell_raw !== "" && bulk_sell_raw != null ? Number(bulk_sell_raw) : null;
-    const bulkFields = { bulk_barcode, bulk_unit_name, bulk_factor, bulk_cost_price, bulk_selling_price };
+    document.getElementById("editProdId").value = prod?.id ?? "";
+    document.getElementById("prodBarcode").value = prod?.barcode ?? "";
+    document.getElementById("prodName").value = prod?.name ?? "";
+    document.getElementById("prodCost").value = prod?.cost_price ?? "";
+    document.getElementById("prodSell").value = prod?.selling_price ?? "";
+    document.getElementById("prodQty").value = prod?.stock_qty ?? "";
+    document.getElementById("bulkBarcode").value = prod?.bulk_barcode ?? "";
+    document.getElementById("bulkUnitName").value = prod?.bulk_unit_name ?? "";
+    document.getElementById("bulkFactor").value = prod?.bulk_factor ?? "";
+    document.getElementById("bulkCost").value = prod?.bulk_cost_price ?? "";
+    document.getElementById("bulkSell").value = prod?.bulk_selling_price ?? "";
     document.getElementById("prodModal").classList.remove("hidden");
   }
 
@@ -1003,6 +1000,15 @@ function openProductModal(prod = null) {
       return showToast("Enter product name and selling price");
     }
 
+    const bulk_barcode = (document.getElementById("bulkBarcode")?.value || "").trim() || null;
+    const bulk_unit_name = (document.getElementById("bulkUnitName")?.value || "").trim() || null;
+    const bulk_factor_raw = document.getElementById("bulkFactor")?.value;
+    const bulk_factor = bulk_factor_raw ? Math.max(1, parseInt(bulk_factor_raw, 10) || 1) : 1;
+    const bulk_cost_raw = document.getElementById("bulkCost")?.value;
+    const bulk_cost_price = bulk_cost_raw !== "" && bulk_cost_raw != null ? Number(bulk_cost_raw) : null;
+    const bulk_sell_raw = document.getElementById("bulkSell")?.value;
+    const bulk_selling_price = bulk_sell_raw !== "" && bulk_sell_raw != null ? Number(bulk_sell_raw) : null;
+    const bulkFields = { bulk_barcode, bulk_unit_name, bulk_factor, bulk_cost_price, bulk_selling_price };
     if (!appState.db_storage_enabled) {
       if (idVal) {
         const idx = appState.products.findIndex(p => String(p.id) === String(idVal));
@@ -1055,17 +1061,29 @@ function openProductModal(prod = null) {
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 240, height: 140 } },
       async (decodedText) => {
+        if (!html5QrCode) return;
         stopScanner();
-        const localMatch = appState.products.find(p => p.barcode === decodedText);
-        if (localMatch) {
-          return openTxModal(localMatch.id);
+        const match = appState.products.find(p => p.barcode === decodedText || p.bulk_barcode === decodedText);
+        if (match) {
+          showToast(`✅ Scanned: ${match.name}`);
+          return openTxModal(match.id);
         }
-        const res = await fetch(`/api/barcode-lookup/${encodeURIComponent(decodedText)}`);
-        const data = await res.json();
+        showToast(`Scanned ${decodedText}. Checking...`);
+        let data;
+        try {
+          const res = await fetch(`/api/barcode-lookup/${encodeURIComponent(decodedText)}`);
+          if (!res.ok) throw new Error();
+          data = await res.json();
+        } catch {
+          data = { found: false };
+        }
+        const name = data.found ? (data.name || data.product?.name || "") : "";
+        const status = name ? `Found ${name}, not in your stock` : "❌ Product not found";
         if (isOwnerMode) {
-          openProductModal({ barcode: decodedText, name: data.found ? data.name : "", cost_price: "", selling_price: "", stock_qty: "" });
+          openProductModal({ barcode: decodedText, name });
+          showToast(`${status}. Add it below.`);
         } else {
-          showToast(data.found ? `Found: ${data.name} (Ask Owner to add)` : "Barcode not found");
+          showToast(`${status}. Ask Owner to add it.`);
         }
       },
       () => {}
@@ -1277,29 +1295,6 @@ window.ttCheckFreeLimit = function(currentCount, isPremium) {
 })();
 </script>
 
-
-<script>
-(function() {
-  let _origOnScan = window.onScanSuccess;
-  Object.defineProperty(window, "onScanSuccess", {
-    configurable: true,
-    get() {
-      return function(decodedText, decodedResult) {
-        const code = (typeof decodedText === "string")
-          ? decodedText
-          : (decodedText?.codeResult?.code || decodedText?.rawValue || "");
-        if (code && typeof window.ttHandleBarcodeScan === "function") {
-          return window.ttHandleBarcodeScan(code);
-        }
-        if (typeof _origOnScan === "function") {
-          return _origOnScan(decodedText, decodedResult);
-        }
-      };
-    },
-    set(fn) { _origOnScan = fn; }
-  });
-})();
-</script>
 
 </body>
 </html>

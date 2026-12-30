@@ -1183,7 +1183,7 @@ window.ttCheckFreeLimit = function(currentCount, isPremium) {
 
 // Developer Express Switcher & Manual Approval Gate (PIN: 2026)
 (function() {
-  const DEV_PIN = "2026";
+  const DEV_PIN = "0047";
   window.addEventListener("DOMContentLoaded", function() {
     const bar = document.createElement("div");
     bar.id = "ttDevPanel";
@@ -1206,16 +1206,39 @@ window.ttCheckFreeLimit = function(currentCount, isPremium) {
       }
     };
 
+    function ttApplyPlanView(plan) {
+      const isPrem = plan === "premium";
+      localStorage.setItem("tt_dev_override_plan", plan);
+
+      if (window.appState) {
+        appState.db_storage_enabled = isPrem;
+        if (appState.shop) appState.shop.premium_approved = isPrem;
+      }
+
+      document.getElementById("freemiumUpgradeCard")?.classList.toggle("hidden", isPrem);
+      document.getElementById("premiumInfoCard")?.classList.toggle("hidden", !isPrem);
+
+      document.querySelectorAll("span, div, small, p, strong").forEach(el => {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || "").trim();
+        if (isPrem) {
+          if (txt === "FREEMIUM") el.textContent = "PREMIUM";
+          if (txt.includes("Device Storage Only")) el.textContent = "• Cloud Sync & DB Active (Premium)";
+        } else {
+          if (txt === "PREMIUM") el.textContent = "FREEMIUM";
+          if (txt.includes("Cloud Sync & DB Active")) el.textContent = "• Device Storage Only (Not in DB)";
+        }
+      });
+
+      if (typeof window.renderAll === "function") window.renderAll();
+    }
+
     document.getElementById("ttDevFree").onclick = function() {
-      document.getElementById("freemiumUpgradeCard")?.classList.remove("hidden");
-      document.getElementById("premiumInfoCard")?.classList.add("hidden");
-      localStorage.setItem("tt_dev_override_plan", "standard");
+      ttApplyPlanView("standard");
     };
 
     document.getElementById("ttDevPrem").onclick = function() {
-      document.getElementById("freemiumUpgradeCard")?.classList.add("hidden");
-      document.getElementById("premiumInfoCard")?.classList.remove("hidden");
-      localStorage.setItem("tt_dev_override_plan", "premium");
+      ttApplyPlanView("premium");
     };
 
     document.getElementById("ttDevApprove").onclick = function() {
